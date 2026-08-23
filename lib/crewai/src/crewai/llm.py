@@ -2470,8 +2470,13 @@ class LLM(BaseLLM):
         self.context_window_size = int(
             DEFAULT_CONTEXT_WINDOW_SIZE * CONTEXT_WINDOW_USAGE_RATIO
         )
+        model_name = self.model or ""
+        model_parts = model_name.split("/")
+        model_candidates = [
+            "/".join(model_parts[start:]) for start in range(len(model_parts))
+        ]
         for key, value in LLM_CONTEXT_WINDOW_SIZES.items():
-            if self.model.startswith(key):
+            if any(candidate.startswith(key) for candidate in model_candidates):
                 self.context_window_size = int(value * CONTEXT_WINDOW_USAGE_RATIO)
         return self.context_window_size
 
