@@ -116,6 +116,11 @@ file-processing = [
 qdrant-edge = [
     "qdrant-edge-py>=0.6.0",
 ]
+agent-hooks = [
+    # Optional agent-hooks control engine. The exact release is pinned in uv.lock;
+    # a5 publishes abi3 wheels for supported Linux, macOS, and Windows platforms.
+    "agent-hooks-sdk==0.1.0a5",
+]
 
 
 [tool.uv]
