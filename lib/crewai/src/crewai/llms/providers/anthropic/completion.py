@@ -8,6 +8,7 @@ from typing import Any, Final, Literal, Protocol, TypeGuard, TypedDict, cast
 from pydantic import BaseModel, PrivateAttr, model_validator
 
 from crewai.events.types.llm_events import LLMCallType
+from crewai.llms._finish_reason_utils import warn_if_truncated
 from crewai.llms.base_llm import BaseLLM, JsonResponseFormat, llm_call_context
 from crewai.llms.hooks.base import BaseInterceptor
 from crewai.llms.hooks.transport import AsyncHTTPTransport, HTTPTransport
@@ -1034,6 +1035,7 @@ class AnthropicCompletion(BaseLLM):
         self._track_token_usage_internal(usage)
 
         finish_reason, response_id = self._extract_finish_reason_and_id(response)
+        warn_if_truncated(finish_reason, self._effective_max_tokens(), self.model)
 
         if _is_pydantic_model_class(response_model) and response.content:
             if use_native_structured_output:
@@ -1582,6 +1584,7 @@ class AnthropicCompletion(BaseLLM):
         self._track_token_usage_internal(usage)
 
         finish_reason, response_id = self._extract_finish_reason_and_id(response)
+        warn_if_truncated(finish_reason, self._effective_max_tokens(), self.model)
 
         if _is_pydantic_model_class(response_model) and response.content:
             if use_native_structured_output:
