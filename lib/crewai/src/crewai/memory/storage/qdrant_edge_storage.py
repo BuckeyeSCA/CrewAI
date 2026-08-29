@@ -37,7 +37,7 @@ from qdrant_edge import (
 )
 
 from crewai.memory.storage.backend import EmbeddingDimensionMismatchError
-from crewai.memory.types import MemoryRecord, ScopeInfo
+from crewai.memory.types import MemoryRecord, ScopeInfo, _normalize_dt, _utc_now
 
 
 _logger = logging.getLogger(__name__)
@@ -221,10 +221,12 @@ class QdrantEdgeStorage:
 
         def _parse_dt(val: Any) -> datetime:
             if val is None:
-                return datetime.now(timezone.utc).replace(tzinfo=None)
+                return _utc_now()
             if isinstance(val, datetime):
-                return val
-            return datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+                return _normalize_dt(val)
+            return _normalize_dt(
+                datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+            )
 
         return MemoryRecord(
             id=str(payload["record_id"]),
@@ -615,6 +617,9 @@ class QdrantEdgeStorage:
             created = payload.get("created_at")
             if created:
                 dt = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+                # Normalize to naive-UTC so aware (Z-suffixed) and naive
+                # timestamps from mixed-vintage payloads compare safely.
+                dt = _normalize_dt(dt)
                 if oldest is None or dt < oldest:
                     oldest = dt
                 if newest is None or dt > newest:
@@ -724,7 +729,7 @@ class QdrantEdgeStorage:
         """Update last_accessed to now for the given record IDs."""
         if not record_ids:
             return
-        now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+        now = _utc_now().isoformat()
         point_ids: list[int | uuid.UUID | str] = [
             _uuid_to_point_id(rid) for rid in record_ids
         ]
