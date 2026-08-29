@@ -437,13 +437,15 @@ class CrewStructuredTool(BaseModel):
 
         self._increment_usage_count()
 
+        from crewai.tools.base_tool import _run_coroutine_safely
+
         if inspect.iscoroutinefunction(self.func):
-            return asyncio.run(self.func(**parsed_args, **kwargs))
+            return _run_coroutine_safely(self.func(**parsed_args, **kwargs))
 
         result = self.func(**parsed_args, **kwargs)
 
         if asyncio.iscoroutine(result):
-            return asyncio.run(result)
+            return _run_coroutine_safely(result)
 
         return result
 

@@ -90,20 +90,11 @@ class MCPNativeTool(BaseTool):
             The tool's text result, or a :class:`ToolFailure` when the server
             answered with ``isError: true``.
         """
+        from crewai.tools.base_tool import _run_coroutine_safely
+
+        coro = self._run_async(**kwargs)
         try:
-            try:
-                asyncio.get_running_loop()
-
-                import concurrent.futures
-
-                ctx = contextvars.copy_context()
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    coro = self._run_async(**kwargs)
-                    future = executor.submit(ctx.run, asyncio.run, coro)
-                    return future.result()
-            except RuntimeError:
-                return asyncio.run(self._run_async(**kwargs))
-
+            return _run_coroutine_safely(coro)
         except Exception as e:
             raise RuntimeError(
                 f"Error executing MCP tool {self.original_tool_name}: {e!s}"
